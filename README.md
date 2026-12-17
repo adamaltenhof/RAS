@@ -15,31 +15,53 @@ Continued development for RAS from rschurko, with added python distribution.
 - Example scripts and data are provided in the other folders to demonstrate usage
 
 ## Examples
-Each example folder runs on its own. Add `functions/` to the MATLAB path and run the scripts
-from inside the folder.
+Add `functions/` to the MATLAB path. Each 2D RAS run is described by a YAML parameter file;
+run it with `run_ras`:
+
+```matlab
+run_ras('Exp_2D/35Cl_xyla-isox_WCPMG-IR_R1.yaml')
+```
 
 | Folder | Data | Run |
 |---|---|---|
-| `Exp_2D` | 35Cl WCPMG-IR, Bruker dataset in `100/` | `Proc_IR_RAS.m`, then `Run_R1_RAS.m` or `Run_R2_RAS.m` |
+| `Exp_2D` | 35Cl WCPMG-IR, xylazine HCl : isoxsuprine HCl, Bruker dataset in `100/` | `Proc_IR_RAS.m` (optional, see below), then `run_ras` on `35Cl_xyla-isox_WCPMG-IR_R1.yaml` or `..._R2.yaml` |
 | `Exp_3D` | the same dataset, as a 3D frequency x T1 x T2 cube | `Proc_IR_RAS.m`, then `RAS3D_Exp_Xyla_Isox.m` |
-| `Sim_2D` | simulated 35Cl, two sites (SIMPSON) | `Sim_R2_RAS.m`; `L_curve.m` and `S_curve.m` pick the regularisation |
+| `Sim_2D` | simulated 35Cl, two sites (SIMPSON), paper Fig. 1 | `run_ras` on `35Cl_sim-2site_R2.yaml`; `L_curve.m` and `S_curve.m` pick the regularisation |
 | `Sim_3D` | simulated 35Cl, two sites (SIMPSON) | `RAS3D_v6.m` |
 
-How the experimental examples run:
+### Parameter files
 
-1. `Proc_IR_RAS.m` steps into `100/`, reads the Bruker `ser` file and steps back out. It then
-   coadds the CPMG echoes, phases, and denoises with PCA. It saves the spectra as `.mat`
-   files: `rawR1`, `rawR2`, `deR1` and `deR2` in `Exp_2D`, and `3Drawspec` and `3Ddespec` in
-   `Exp_3D` (`raw` = phased only, `de` = PCA denoised). The `.mat` files are already in the
-   repository, so this step can be skipped.
-2. The RAS script loads the denoised spectra and the delays (the IR delays from the VD list,
-   or the echo times in `t2Cl.mat`) and fits the relaxation.
-3. It plots the separated spectra. The row ranges that split the sites (`a`, `b`, `c`) are
-   set by hand: find them with `contour(RAS.spec)` or `mesh(RAS.spec)`.
+A parameter file holds the analysis choices for one run, and nothing that the dataset
+already records:
 
-For your own data, change the acquisition parameters at the top of `Proc_IR_RAS.m` (dwell
-time, points per echo, dead points, number of echoes and IR delays, the decimation size) and
-the phase values passed to `phi_v3`.
+- `id`: a unique name, `<nucleus>_<sample>_<experiment>_<analysis>`. It must equal the file
+  name. The result is saved as `<id>_result.mat` next to the file.
+- `nucleus`, `sample`, `experiment`, `paper`: what the run is.
+- `data`: the Bruker folder. `run_ras` reads the dwell time, the IR delays (`vdlist`) and the
+  CPMG echo times from it (`read_acqus`, `wcpmg_echo_times`).
+- `input`: the processed spectra (`file` and variable `var`).
+- `kind` (`R1` or `R2`), `alpha` (l2), `lambda` (l1; 0 = plain NNLS), and `rates` (the
+  log-spaced rate grid: `min`, `max` in s^-1, and `n`).
+- `components`: the rows of the RAS spectrum summed into each separated pattern, each with a
+  `label`. Find the rows with `contour(result.spec)`.
+
+The result file holds the RAS spectrum, the rate and frequency axes, the separated spectra,
+a copy of the parameters, the Bruker values used, the git commit and the date.
+`check_params('.')` checks every parameter file in the repository (fields, ids unique and
+equal to the file names).
+
+The functions take every setting by name, e.g.
+`TSVD_R1_RAS_v4(sys, 'Alpha', 0.01, 'Lambda', 0, 'Dwell', 2e-6)`; see `help TSVD_R1_RAS_v4`.
+
+### Processing the Bruker data
+
+`Proc_IR_RAS.m` steps into `100/`, reads the Bruker `ser` file and steps back out. It then
+coadds the CPMG echoes, phases, and denoises with PCA. It saves the spectra as `.mat` files:
+`rawR1`, `rawR2`, `deR1` and `deR2` in `Exp_2D`, and `3Drawspec` and `3Ddespec` in `Exp_3D`
+(`raw` = phased only, `de` = PCA denoised). The `.mat` files are already in the repository,
+so this step can be skipped. For your own data, change the acquisition parameters at the top
+of `Proc_IR_RAS.m` (dwell time, points per echo, dead points, number of echoes and IR delays,
+the decimation size) and the phase values passed to `phi_v3`.
 
 ## Features
 - Some basic processing example scripts are provided with experimental datasets to demonstrate how to pre-process relaxation data into the appropriate matrix or 3D object including: Reading Bruker FIDs/SERs, CPMG echo coaddition, phasing, automatic phasing up to second order, denoising relaxation data with PCA

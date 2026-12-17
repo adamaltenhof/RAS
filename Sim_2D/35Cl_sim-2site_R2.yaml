@@ -1,0 +1,30 @@
+# Simulated 2D R2 RAS: two 35Cl sites (SIMPSON lineshapes), paper Fig. 1
+id: 35Cl_sim-2site_R2             # must equal the file name; the result is <id>_result.mat
+nucleus: 35Cl
+sample: simulated, two sites (CQ 10 and 9.8 MHz, etaQ 0.6 and 0.1, 14.1 T)
+experiment: simulated CPMG
+paper: Altenhof et al., Phys. Chem. Chem. Phys. 2022, 24, 22792, doi:10.1039/d2cp00910b, Fig. 1
+
+input: {file: 35Cl_SIMPSON_complex.mat, var: sys}   # lineshapes sys.A and sys.B
+kind: R2
+
+simulation:
+  noise: 0.05                  # std of added Gaussian noise, fraction of the maximum
+  seed: 1                      # rng(seed, 'twister'), so the noise is reproducible
+  t2: {A: 5.0e-3, B: 30.0e-3}  # s
+  echoes: 100
+  echo_size: 512               # points per echo
+  dwell: 1.0e-6                # s
+  pca_components: 3            # 0 = no PCA denoising
+
+alpha: 0.01                    # l2 (Tikhonov, 2nd derivative)
+lambda: 0.001                  # l1 (elastic net); 0 = lsqnonneg
+rates: {min: 1, max: 1.0e4, n: 1000}   # R2 grid, s^-1, log-spaced
+
+components:
+  A:                  # fast R2
+    rows: [480, 950]
+    label: site A (T2 = 5 ms)
+  B:                  # slow R2
+    rows: [50, 480]
+    label: site B (T2 = 30 ms)

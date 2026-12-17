@@ -1,0 +1,24 @@
+# 2D R2 RAS of the 35Cl WCPMG-IR dataset in 100/ (the paper shows this sample as 3D RAS, Fig. 5)
+id: 35Cl_xyla-isox_WCPMG-IR_R2    # must equal the file name; the result is <id>_result.mat
+nucleus: 35Cl
+sample: xylazine HCl : isoxsuprine HCl 1:1 w/w
+experiment: WCPMG-IR
+paper: Altenhof et al., Phys. Chem. Chem. Phys. 2022, 24, 22792, doi:10.1039/d2cp00910b, Fig. 5
+
+data: 100                                  # Bruker folder: dwell and echo times come from here
+input: {file: deR2.mat, var: despecR2}     # PCA-denoised spectra from Proc_IR_RAS.m
+kind: R2                                   # kernel exp(-R2 t)
+
+alpha: 0.05                                # l2 (Tikhonov, 2nd derivative)
+lambda: 0.01                               # l1 (elastic net); 0 = lsqnonneg
+rates: {min: 0.1, max: 1000, n: 1000}      # R2 grid, s^-1, log-spaced
+
+components:                                # rows of the RAS spectrum summed into each pattern
+  A:                  # broad pattern, slow R2
+    rows: [1, 760]
+    label: isoxsuprine HCl
+  B:                  # narrow pattern, fast R2
+    rows: [760, 950]
+    label: xylazine HCl
+# Split at row 760 (R2 = 107 s^-1): the valley between the patterns with the header echo
+# times. The old split (row 815) was for t2Cl.mat's echo times, which were wrong by x1.70.

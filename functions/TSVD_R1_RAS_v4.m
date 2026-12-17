@@ -1,26 +1,55 @@
-function [RAS, kernel, relax, sys]=TSVD_R1_RAS_v4(sys,alpha,lam)
+function [RAS, kernel, relax, sys]=TSVD_R1_RAS_v4(sys,opts)
+%TSVD_R1_RAS_v4  2D R1 RAS of inversion-recovery data.
+%
+%   [RAS, kernel, relax, sys] = TSVD_R1_RAS_v4(sys, Alpha=0.01, Lambda=0, Dwell=2e-6)
+%
+%   sys.Spec   spectra, frequency x IR delay
+%   sys.tau    IR delays in s (column vector), e.g. read_acqus(folder).vdlist
+%
+%   Settings (SI units). Alpha, Lambda and Dwell are required:
+%     Alpha     l2 (Tikhonov, 2nd derivative) weight
+%     Lambda    l1 weight (elastic net); 0 = lsqnonneg
+%     Dwell     dwell time in s, e.g. read_acqus(folder).dwell
+%     RateMin   lowest R1 in the kernel, s^-1        (default 0.1)
+%     RateMax   highest R1 in the kernel, s^-1       (default 1000)
+%     NumRates  number of log-spaced R1 values       (default 1000)
+%     Tx        transmitter offset in Hz             (default 0)
+%   Every setting used is returned in kernel.settings.
 
 %%% MJJ 2017 %%%
 %%% AA  2020 %%%
 
-%-%-%-%-%-%-%-%-%-%-%-% NOTES %-%-%-%-%-%-%-%-%-%-%-% 
+%-%-%-%-%-%-%-%-%-%-%-% NOTES %-%-%-%-%-%-%-%-%-%-%-%
 % EXP Sparse NNTF w/ Tikhonov (l2) and l1 penalties
 % selects TSVD r parameter with maximum entropy criterion
+
+arguments
+    sys struct
+    opts.Alpha (1,1) double {mustBeNonnegative}
+    opts.Lambda (1,1) double {mustBeNonnegative}
+    opts.Dwell (1,1) double {mustBePositive}
+    opts.RateMin (1,1) double {mustBePositive} = 0.1
+    opts.RateMax (1,1) double {mustBePositive} = 1000
+    opts.NumRates (1,1) double {mustBeInteger, mustBePositive} = 1000
+    opts.Tx (1,1) double = 0
+end
+require_settings(opts, {'Alpha', 'Lambda', 'Dwell'}, mfilename);
 
 %-%-%-%-% Experimental Parameters %-%-%-%-%
 sys.Spec = real(sys.Spec);
 sys.Spec = sys.Spec / max(sys.Spec,[],'All') ;
 [sys.echosize,sys.mg] = size(sys.Spec);
 
-sys.dwell=0.002;           %Dwell time (ms).                 INPUT
-sys.Tx=0;                  %Set the transmitter offset frequency in kHz
+sys.dwell = opts.Dwell*1e3;     %Dwell time (ms)
+sys.Tx = opts.Tx*1e-3;          %Transmitter offset (kHz)
 
-kernel.NumRates=1000;       %Number of R2 relaxation rates to use in the fitting INPUT
-kernel.LowerLimit=0.1;    %Lower limit of R2 fit                         INPUT
-kernel.UpperLimit=1000;       %Upper limit of R2 fit                         INPUT 
+kernel.NumRates = opts.NumRates;     %Number of R1 rates in the kernel
+kernel.LowerLimit = opts.RateMin;    %Lower limit of R1 fit (s^-1)
+kernel.UpperLimit = opts.RateMax;    %Upper limit of R1 fit (s^-1)
 
-kernel.alpha = alpha; %l2 std(real(sys.Spec(1:50,1)));          %Regularization parameter.                     INPUT                    
-kernel.lambda = lam; %l1                   INPUT                    
+kernel.alpha = opts.Alpha;      %l2
+kernel.lambda = opts.Lambda;    %l1
+kernel.settings = opts;
 %-%-%-%-% %-%-%-%-% %-%-%-%-%
 
 sys.Frequency=transpose(-(1/sys.dwell)/2+sys.Tx:(1/sys.dwell)/sys.echosize:(1/sys.dwell)/2+sys.Tx-(1/sys.dwell)/sys.echosize);
@@ -29,7 +58,7 @@ sys.Frequency=transpose(-(1/sys.dwell)/2+sys.Tx:(1/sys.dwell)/sys.echosize:(1/sy
 sys.echolength=sys.echosize*sys.dwell;      %Length of one echo in ms.
 
 %Read the taus from a VDList type vector for IR or satrec
-relax.taus = sys.tau;
+relax.taus = sys.tau(:);   % column; accepts row or column
 %-%-%-%-% %-%-%-%-% %-%-%-%-%
 
 %-%-%-%-% Construct Kernel Structure %-%-%-%-%

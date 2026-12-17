@@ -7,7 +7,7 @@ alpha = 0.001;
 lam = logspace(log10(5e-5),log10(1000),10);
 
 for i =1:numel(lam)
-    [RAS, kernel, relax, sys]=Sim_TSVD_R2_RAS_v4(sys,noise,alpha,lam(i));
+    [RAS, kernel, relax, sys]=Sim_TSVD_R2_RAS_v4(sys, 'Noise', noise, 'Alpha', alpha, 'Lambda', lam(i));
     close
 for j = 1:512
     res(i,j) = norm( kernel.MxyL*RAS.spec(:,j) - relax.SignalCompress(:,j) );

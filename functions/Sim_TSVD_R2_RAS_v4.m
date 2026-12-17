@@ -1,31 +1,69 @@
-function [RAS, kernel, relax, sys]=Sim_TSVD_R2_RAS_v4(sys,noise,alpha,lam)
-% Simulated 2D R2 Relaxation-Assisted Separation (RAS)  
+function [RAS, kernel, relax, sys]=Sim_TSVD_R2_RAS_v4(sys,opts)
+% Simulated 2D R2 Relaxation-Assisted Separation (RAS)
+%
+%   [RAS, kernel, relax, sys] = Sim_TSVD_R2_RAS_v4(sys, Noise=0.05, Alpha=0.01, Lambda=0.001)
+%
+%   sys.A, sys.B   simulated lineshapes of sites A and B (e.g. 35Cl_SIMPSON_complex.mat)
+%
+%   Settings (SI units). Noise, Alpha and Lambda are required:
+%     Noise          std of added Gaussian noise (fraction of the maximum)
+%     Alpha          l2 (Tikhonov, 2nd derivative) weight
+%     Lambda         l1 weight (elastic net); 0 = lsqnonneg
+%     T2A, T2B       simulated T2 of sites A and B, s     (default 5e-3, 30e-3)
+%     NumEchoes      number of echoes                     (default 100)
+%     EchoSize       points per echo                      (default 512)
+%     Dwell          dwell time, s                        (default 1e-6)
+%     RateMin        lowest R2 in the kernel, s^-1        (default 1)
+%     RateMax        highest R2 in the kernel, s^-1       (default 1e4)
+%     NumRates       number of log-spaced R2 values       (default 1000)
+%     PCAComponents  components kept by denoise; 0 = none (default 3)
+%     Tx             transmitter offset, Hz               (default 0)
+%   Every setting used is returned in kernel.settings. Internally the simulation
+%   works in ms and ms^-1, as before.
 
 %%% MJJ 2017 %%%
 %%% AA  2020 %%%
 
-%-%-%-%-%-%-%-%-%-%-%-% NOTES %-%-%-%-%-%-%-%-%-%-%-% 
+%-%-%-%-%-%-%-%-%-%-%-% NOTES %-%-%-%-%-%-%-%-%-%-%-%
 %l1 and l2 norm - elastic net (EN)
 
+arguments
+    sys struct
+    opts.Noise (1,1) double {mustBeNonnegative}
+    opts.Alpha (1,1) double {mustBeNonnegative}
+    opts.Lambda (1,1) double {mustBeNonnegative}
+    opts.T2A (1,1) double {mustBePositive} = 5e-3
+    opts.T2B (1,1) double {mustBePositive} = 30e-3
+    opts.NumEchoes (1,1) double {mustBeInteger, mustBePositive} = 100
+    opts.EchoSize (1,1) double {mustBeInteger, mustBePositive} = 512
+    opts.Dwell (1,1) double {mustBePositive} = 1e-6
+    opts.RateMin (1,1) double {mustBePositive} = 1
+    opts.RateMax (1,1) double {mustBePositive} = 1e4
+    opts.NumRates (1,1) double {mustBeInteger, mustBePositive} = 1000
+    opts.PCAComponents (1,1) double {mustBeInteger, mustBeNonnegative} = 3
+    opts.Tx (1,1) double = 0
+end
+require_settings(opts, {'Noise', 'Alpha', 'Lambda'}, mfilename);
+
 %-%-%-%-% Experimental Parameters %-%-%-%-%
-sys.mg=100;                 %Number of echoes.                INPUT
-sys.echosize=512;          %Number of points per echo.       INPUT
-sys.dwell=0.001;           %Dwell time (ms).                 INPUT
-sys.Tx=0;                  %Set the transmitter offset frequency in kHz
+sys.mg = opts.NumEchoes;          %Number of echoes
+sys.echosize = opts.EchoSize;     %Number of points per echo
+sys.dwell = opts.Dwell*1e3;       %Dwell time (ms)
+sys.Tx = opts.Tx*1e-3;            %Transmitter offset (kHz)
 
-kernel.NumRates=1000;       %Number of R2 relaxation rates to use in the fitting INPUT
-kernel.LowerLimit=0.001;      %Lower limit of R2 fit                         INPUT
-kernel.UpperLimit=10;      %Upper limit of R2 fit                         INPUT 
+kernel.NumRates = opts.NumRates;         %Number of R2 rates in the kernel
+kernel.LowerLimit = opts.RateMin*1e-3;   %Lower limit of R2 fit (ms^-1)
+kernel.UpperLimit = opts.RateMax*1e-3;   %Upper limit of R2 fit (ms^-1)
 
-relax.T2A = 5; %Simulated T2A in ms
-relax.T2B = 30; %Simulated T2B in ms
+relax.T2A = opts.T2A*1e3;   %Simulated T2A in ms
+relax.T2B = opts.T2B*1e3;   %Simulated T2B in ms
 
-kernel.e = 3;    %denoising - specify # of singular values to keep - 0 for no denoising
-sys.noise = noise;  %Simulated noise
+kernel.e = opts.PCAComponents;   %denoising - # of singular values to keep - 0 for no denoising
+sys.noise = opts.Noise;          %Simulated noise
 
-kernel.alpha=alpha;%0.0; %l2 std(real(sys.Spec(1:50,1)));          %Regularization parameter.                     INPUT                    
-kernel.lambda=lam;%0.0; %l1 
-%kernel.r = 17;    %r number of singular values to keep
+kernel.alpha = opts.Alpha;    %l2
+kernel.lambda = opts.Lambda;  %l1
+kernel.settings = opts;
 %-%-%-%-% %-%-%-%-% %-%-%-%-%
 
 sys.Frequency=transpose(-(1/sys.dwell)/2+sys.Tx:(1/sys.dwell)/sys.echosize:(1/sys.dwell)/2+sys.Tx-(1/sys.dwell)/sys.echosize);
