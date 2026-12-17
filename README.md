@@ -35,7 +35,15 @@ Please contact adamaltenhof@gmail.com with any questions, feedback, or suggestio
 This software was supported (in part) by the National Science Foundation Chemical Measurement and Imaging Program, with partial co-funding from the Solid State and Materials Chemistry Program (NSF-2003854).
 
 ## License
-MIT
+MIT, see LICENSE.
+
+Two sets of functions in `functions/` come from other authors and keep their own licences:
+
+- `csvd.m` and `get_l.m` are from Regularization Tools by Per Christian Hansen, © 2015,
+  distributed under the 3-Clause BSD License in `LICENSES/RegularizationTools-BSD-3-Clause.txt`.
+- `l1_ls.m` and `l1_ls_nonneg.m` (with `l1_ls_usrguide.pdf`) are from l1_ls by Kwangmoo Koh,
+  Seung-Jean Kim and Stephen Boyd, © 2007–2008, distributed under the permission notice in
+  `LICENSES/l1_ls.txt`.
 
 [//]: # ()
 
