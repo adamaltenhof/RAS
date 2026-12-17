@@ -1,5 +1,7 @@
 clear;
+cd('100');            %Bruker dataset folder
 data=bread('ser');
+cd('..');
 %Parameters to adjust:
 dw = 2;
 np = 300/dw;              % Number of points in 1 echo
@@ -96,3 +98,9 @@ SNRpcaT2 = mean(SNRpcaT2);
 
 disp('T1 SNR epsilon ='); disp(SNRpcaT1/SNRrawT1);
 disp('T2 SNR epsilon ='); disp(SNRpcaT2/SNRrawT2);
+
+%Save the spectra that Run_R1_RAS.m and Run_R2_RAS.m load
+save('rawR1.mat','rawspecR1');
+save('rawR2.mat','rawspecR2');
+save('deR1.mat','despecR1');
+save('deR2.mat','despecR2');

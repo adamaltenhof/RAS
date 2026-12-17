@@ -1,5 +1,7 @@
 clear;
+cd('100');            %Bruker dataset folder
 data=bread('ser');
+cd('..');
 %Parameters to adjust:
 dw = 2;
 np = 300/dw;              % Number of points in 1 echo
@@ -96,3 +98,7 @@ SNRpcaT2 = mean(SNRpcaT2);
 
 disp('T1 SNR epsilon ='); disp(SNRpcaT1/SNRrawT1);
 disp('T2 SNR epsilon ='); disp(SNRpcaT2/SNRrawT2);
+
+%Save the 3D spectra (freq x T1 x T2) that RAS3D_Exp_Xyla_Isox.m loads
+save('3Drawspec.mat','spec');
+save('3Ddespec.mat','despec');

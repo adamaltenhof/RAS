@@ -14,6 +14,33 @@ Continued development for RAS from rschurko, with added python distribution.
 - Download the 'functions' folder and add it to the MATLAB path
 - Example scripts and data are provided in the other folders to demonstrate usage
 
+## Examples
+Each example folder runs on its own. Add `functions/` to the MATLAB path and run the scripts
+from inside the folder.
+
+| Folder | Data | Run |
+|---|---|---|
+| `Exp_2D` | 35Cl WCPMG-IR, Bruker dataset in `100/` | `Proc_IR_RAS.m`, then `Run_R1_RAS.m` or `Run_R2_RAS.m` |
+| `Exp_3D` | the same dataset, as a 3D frequency x T1 x T2 cube | `Proc_IR_RAS.m`, then `RAS3D_Exp_Xyla_Isox.m` |
+| `Sim_2D` | simulated 35Cl, two sites (SIMPSON) | `Sim_R2_RAS.m`; `L_curve.m` and `S_curve.m` pick the regularisation |
+| `Sim_3D` | simulated 35Cl, two sites (SIMPSON) | `RAS3D_v6.m` |
+
+How the experimental examples run:
+
+1. `Proc_IR_RAS.m` steps into `100/`, reads the Bruker `ser` file and steps back out. It then
+   coadds the CPMG echoes, phases, and denoises with PCA. It saves the spectra as `.mat`
+   files: `rawR1`, `rawR2`, `deR1` and `deR2` in `Exp_2D`, and `3Drawspec` and `3Ddespec` in
+   `Exp_3D` (`raw` = phased only, `de` = PCA denoised). The `.mat` files are already in the
+   repository, so this step can be skipped.
+2. The RAS script loads the denoised spectra and the delays (the IR delays from the VD list,
+   or the echo times in `t2Cl.mat`) and fits the relaxation.
+3. It plots the separated spectra. The row ranges that split the sites (`a`, `b`, `c`) are
+   set by hand: find them with `contour(RAS.spec)` or `mesh(RAS.spec)`.
+
+For your own data, change the acquisition parameters at the top of `Proc_IR_RAS.m` (dwell
+time, points per echo, dead points, number of echoes and IR delays, the decimation size) and
+the phase values passed to `phi_v3`.
+
 ## Features
 - Some basic processing example scripts are provided with experimental datasets to demonstrate how to pre-process relaxation data into the appropriate matrix or 3D object including: Reading Bruker FIDs/SERs, CPMG echo coaddition, phasing, automatic phasing up to second order, denoising relaxation data with PCA
 - 2D RAS functions are provided for processing T1 and T2-type datasets
