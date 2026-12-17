@@ -2,7 +2,7 @@
 
 Relaxation assisted seperation (RAS) is a method for analyzing and resolving NMR data using relaxation in MATLAB.
 
-##Continuation
+## Continuation
 Continued development for RAS from rschurko, with added python distribution.
 
 ## Requirements
